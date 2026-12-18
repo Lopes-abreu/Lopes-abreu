@@ -16,10 +16,6 @@ BORDER = '#2C3337'
 TEXT = '#E4E7E8'
 MUTED = '#9CA5AA'
 ACCENT = '#BFC8CE'
-COLORS = ['#212529', '#394147', '#59636A', '#839199', '#BFC8CE']
-LEVELS = {'NONE': 0, 'FIRST_QUARTILE': 1, 'SECOND_QUARTILE': 2,
-          'THIRD_QUARTILE': 3, 'FOURTH_QUARTILE': 4}
-MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 QUERY = '''
 query($login: String!, $from: DateTime!, $to: DateTime!) {
@@ -29,7 +25,7 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
       restrictedContributionsCount
       contributionCalendar {
         totalContributions
-        weeks { contributionDays { date contributionCount contributionLevel } }
+        weeks { contributionDays { date contributionCount } }
       }
     }
     recent: contributionsCollection(from: $from, to: $to) {
@@ -170,35 +166,6 @@ def render_activity(data, today):
     return svg('Estatísticas de contribuições e gráficos dos últimos 30 dias', parts, 334)
 
 
-def render_calendar(data):
-    weeks = data['annual']['contributionCalendar']['weeks']
-    parts = [text(26, 29, 'Calendário de contribuições · 12 meses', 17, ACCENT, 600)]
-    step = min(17, 920 / len(weeks))
-    cell = step - 3
-    seen_months = set()
-    last_label = -3
-    for column, week in enumerate(weeks):
-        for day in week['contributionDays']:
-            timestamp = date.fromisoformat(day['date'])
-            key = timestamp.year, timestamp.month
-            x = round(53 + column * step, 2)
-            if key not in seen_months:
-                seen_months.add(key)
-                if column - last_label >= 2:
-                    parts.append(text(x, 51, MONTHS[timestamp.month - 1], 10, MUTED))
-                    last_label = column
-            row = (timestamp.weekday() + 1) % 7
-            parts.append(rectangle(x, round(60 + row * step, 2), round(cell, 2), round(cell, 2),
-                                   COLORS[LEVELS[day['contributionLevel']]], radius=2))
-    for row, label in ((1, 'seg'), (3, 'qua'), (5, 'sex')):
-        parts.append(text(26, round(60 + row * step + cell * .76, 2), label, 10, MUTED))
-    parts.append(text(817, 190, 'Menos', 11, MUTED, anchor='end'))
-    for index, color in enumerate(COLORS):
-        parts.append(rectangle(825 + 16 * index, 180, 12, 12, color, radius=2))
-    parts.append(text(910, 190, 'Mais', 11, MUTED))
-    return svg('Calendário anual de contribuições do GitHub', parts, 205)
-
-
 def main():
     if len(sys.argv) != 3:
         raise SystemExit('Uso: render_activity.py USUARIO DIRETORIO')
@@ -208,7 +175,6 @@ def main():
     target = Path(destination)
     target.mkdir(parents=True, exist_ok=True)
     (target / 'atividade.svg').write_text(render_activity(data, now.date()), encoding='utf-8')
-    (target / 'calendario.svg').write_text(render_calendar(data), encoding='utf-8')
 
 
 if __name__ == '__main__':

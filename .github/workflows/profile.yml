@@ -36,9 +36,11 @@ jobs:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
             dist/snake.svg?palette=github-dark&color_snake=#BFC8CE&color_dots=#212529,#394147,#59636A,#839199,#BFC8CE
-            dist/snake-light.svg?palette=github-light&color_snake=#121416&color_dots=#E9ECEE,#C4CBD0,#939DA4,#5F6A72,#30383D
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Aplicar o cartão Preto Fosco ao calendário animado
+        run: python3 scripts/style_snake.py dist/snake.svg
 
       - uses: actions/upload-artifact@v4
         with:
@@ -79,11 +81,13 @@ jobs:
             git switch --orphan output
           fi
 
-          for file in atividade.svg calendario.svg snake.svg snake-light.svg; do
+          for file in atividade.svg snake.svg; do
             test -s "$ASSETS/$file"
             cp "$ASSETS/$file" "$file"
             git add -- "$file"
           done
+
+          git rm --ignore-unmatch -- calendario.svg snake-light.svg
 
           if git diff --cached --quiet; then
             exit 0
