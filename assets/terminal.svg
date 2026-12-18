@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="64" viewBox="0 0 1000 64" role="img" aria-labelledby="title">
+  <title id="title">Full Stack Developer | Web · APIs · Automação</title>
+  <rect x="0.5" y="0.5" width="999" height="63" rx="7" fill="#121416" stroke="#2C3337"/>
+  <text x="22" y="39" fill="#BFC8CE" font-family="Consolas, ui-monospace, monospace" font-size="21" font-weight="600">&gt; Full Stack Developer | Web · APIs · Automação<tspan> ▌<animate attributeName="opacity" values="1;1;0.2;0.2;1" keyTimes="0;0.49;0.5;0.99;1" dur="1.5s" repeatCount="indefinite"/></tspan></text>
+</svg>

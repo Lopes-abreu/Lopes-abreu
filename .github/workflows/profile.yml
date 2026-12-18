@@ -1,0 +1,93 @@
+name: Atualizar perfil
+
+on:
+  schedule:
+    - cron: '17 3,15 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/profile.yml'
+      - 'scripts/**'
+
+concurrency:
+  group: profile-graphics
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Gerar gráficos e cobrinha
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Gerar os gráficos de atividade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/render_activity.py "$GITHUB_REPOSITORY_OWNER" dist
+
+      - name: Gerar cobrinha com paleta neutra
+        uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake.svg?palette=github-dark&color_snake=#BFC8CE&color_dots=#212529,#394147,#59636A,#839199,#BFC8CE
+            dist/snake-light.svg?palette=github-light&color_snake=#121416&color_dots=#E9ECEE,#C4CBD0,#939DA4,#5F6A72,#30383D
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: profile-graphics
+          path: dist/*.svg
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publicar os SVGs
+    runs-on: ubuntu-latest
+    needs: generate
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: profile-graphics
+          path: ${{ runner.temp }}/profile-graphics
+
+      - name: Atualizar branch output
+        shell: bash
+        env:
+          ASSETS: ${{ runner.temp }}/profile-graphics
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          if git show-ref --verify --quiet refs/remotes/origin/output; then
+            git switch --create output --track origin/output
+          else
+            git switch --orphan output
+          fi
+
+          for file in atividade.svg calendario.svg snake.svg snake-light.svg; do
+            test -s "$ASSETS/$file"
+            cp "$ASSETS/$file" "$file"
+            git add -- "$file"
+          done
+
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+
+          git commit -m 'Atualiza gráficos do perfil'
+          git push origin HEAD:output
